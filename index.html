@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>BlockCert | Decentralized Certificate Verification System</title>
+    <!-- Google Fonts & Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Web3.js light CDN (for blockchain interaction simulation) -->
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #0a0f1e 100%);
+            color: #e2e8f0;
+            padding: 2rem 1.5rem;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* header / hero */
+        .hero {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .hero h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(120deg, #a5f3fc, #7c3aed);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+        }
+
+        .hero p {
+            font-size: 1.1rem;
+            color: #94a3b8;
+            max-width: 750px;
+            margin: 0.5rem auto 0;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(99, 102, 241, 0.2);
+            backdrop-filter: blur(4px);
+            padding: 0.25rem 1rem;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            margin-bottom: 1rem;
+        }
+
+        /* grid layout */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 2rem;
+        }
+
+        .card {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            border: 1px solid rgba(51, 65, 85, 0.6);
+            overflow: hidden;
+            transition: transform 0.2s, border-color 0.2s;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.4);
+        }
+
+        .card:hover {
+            border-color: rgba(139, 92, 246, 0.5);
+        }
+
+        .card-header {
+            padding: 1.2rem 1.8rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-bottom: 1px solid rgba(71, 85, 105, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 700;
+            font-size: 1.25rem;
+        }
+
+        .card-header i {
+            color: #8b5cf6;
+            font-size: 1.4rem;
+        }
+
+        .card-body {
+            padding: 1.8rem;
+        }
+
+        /* form elements */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 0.4rem;
+            color: #cbd5e1;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 1rem;
+            color: #f1f5f9;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #8b5cf6;
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.3);
+        }
+
+        .btn {
+            background: linear-gradient(95deg, #4f46e5, #7c3aed);
+            border: none;
+            padding: 0.8rem 1.6rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #8b5cf6;
+            color: #c4b5fd;
+        }
+
+        .btn-outline:hover {
+            background: rgba(139, 92, 246, 0.2);
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.8rem;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        .hash-preview {
+            background: #020617;
+            padding: 0.8rem;
+            border-radius: 1rem;
+            font-family: monospace;
+            font-size: 0.75rem;
+            word-break: break-all;
+            margin: 1rem 0;
+            border: 1px solid #334155;
+        }
+
+        .verification-result {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 1.2rem;
+            padding: 1rem;
+            margin-top: 1rem;
+            border-left: 4px solid;
+        }
+
+        .valid {
+            border-left-color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .invalid {
+            border-left-color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .info-text {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-top: 0.5rem;
+        }
+
+        .qr-area {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+
+        .qr-canvas {
+            background: white;
+            padding: 8px;
+            border-radius: 16px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            background: #1e293b;
+            border-radius: 40px;
+            padding: 0.2rem 0.7rem;
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+
+        .issued-list {
+            max-height: 220px;
+            overflow-y: auto;
+            margin-top: 1rem;
+        }
+
+        .cert-item {
+            background: #0f172a;
+            border-radius: 1rem;
+            padding: 0.7rem;
+            margin-bottom: 0.6rem;
+            font-size: 0.8rem;
+            border: 1px solid #1e293b;
+        }
+
+        hr {
+            border-color: #334155;
+            margin: 1rem 0;
+        }
+
+        @media (max-width: 760px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            body {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="hero">
+        <div class="badge"><i class="fas fa-link"></i>  Ethereum + Polygon | Immutable Ledger</div>
+        <h1><i class="fas fa-certificate"></i> BlockCert</h1>
+        <p>Blockchain-powered credential issuance & verification • Tamper-proof • Smart contracts • Real-time validation</p>
+        <p style="font-size:0.85rem; margin-top: 0.8rem;"><i class="fas fa-shield-alt"></i> SHA-256 hashing • Web3.js • MetaMask ready • Ganache/Polygon Mumbai</p>
+    </div>
+
+    <div class="dashboard">
+        <!-- LEFT PANEL: INSTITUTION DASHBOARD (Issue Certificates) -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-university"></i> Institution Portal
+                <span class="status-badge" style="margin-left: auto;"><i class="fas fa-key"></i> Multi‑signature ready</span>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                    <button id="manualEntryBtn" class="btn btn-sm"><i class="fas fa-edit"></i> Manual Form</button>
+                    <button id="bulkCsvBtn" class="btn btn-sm btn-outline"><i class="fas fa-upload"></i> Bulk CSV Upload</button>
+                    <button id="demoFillBtn" class="btn btn-sm btn-outline"><i class="fas fa-magic"></i> Auto-fill Demo</button>
+                </div>
+
+                <!-- Manual Certificate Issuance Form -->
+                <div id="issueFormArea">
+                    <div class="form-group">
+                        <label><i class="fas fa-user-graduate"></i> Student Full Name *</label>
+                        <input type="text" id="studentName" placeholder="e.g.,kirsn kunchala" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-graduation-cap"></i> Degree / Course</label>
+                        <input type="text" id="degree" placeholder="M.Sc. Computer Science">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-calendar-alt"></i> Issue Date</label>
+                        <input type="date" id="issueDate" value="2025-03-24">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-building"></i> Institution Name (Issuer)</label>
+                        <input type="text" id="institutionName" value="Blockchain University, India" placeholder="Institution">
+                    </div>
+                    <div class="hash-preview" id="hashPreview">
+                        <i class="fas fa-fingerprint"></i> Certificate Hash (SHA-256): <span id="computedHash">—</span>
+                    </div>
+                    <button id="issueCertificateBtn" class="btn btn-block"><i class="fas fa-link"></i> Issue Certificate → Deploy to Blockchain</button>
+                    <div class="info-text"><i class="fas fa-database"></i> Immutable storage simulation: smart contract emits event + Ganache/Polygon ready integration</div>
+                </div>
+
+                <!-- Bulk CSV Upload Section (hidden initially) -->
+                <div id="bulkUploadArea" style="display: none;">
+                    <div class="form-group">
+                        <label><i class="fas fa-file-csv"></i> Upload CSV (columns: name,degree,date,institution)</label>
+                        <input type="file" id="csvFile" accept=".csv">
+                    </div>
+                    <button id="processBulkBtn" class="btn btn-sm"><i class="fas fa-play"></i> Process & Issue Batch</button>
+                    <div id="bulkResult" class="info-text" style="margin-top: 10px;"></div>
+                    <button id="backToManualBtn" class="btn-outline btn-sm" style="margin-top: 10px;"><i class="fas fa-arrow-left"></i> Back to Manual</button>
+                </div>
+
+                <!-- Recently issued certificates log (simulated on-chain) -->
+                <hr>
+                <div><i class="fas fa-history"></i> <strong>Recently issued (on-chain ledger)</strong></div>
+                <div id="recentCertList" class="issued-list">
+                    <div class="cert-item" style="color:#94a3b8;">No certificates issued yet. Deploy first certificate.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: VERIFICATION MODULE -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-search"></i> Real‑Time Verification Portal
+                <i class="fas fa-qrcode" style="margin-left: auto;"></i>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label><i class="fas fa-id-card"></i> Certificate ID / Unique Hash</label>
+                    <input type="text" id="verifyCertId" placeholder="Paste certificate ID or transaction hash">
+                </div>
+                <div style="display: flex; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                    <button id="verifyByIdBtn" class="btn"><i class="fas fa-check-circle"></i> Verify Certificate</button>
+                    <button id="scanQrMockBtn" class="btn-outline btn"><i class="fas fa-qrcode"></i> Simulate QR Scan</button>
+                </div>
+                <div id="verificationOutput" class="verification-result" style="display: none;"></div>
+                
+                <!-- QR Code Generator for any issued cert -->
+                <div class="form-group">
+                    <label><i class="fas fa-qrcode"></i> Generate QR for any Certificate ID</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="qrCertId" placeholder="Enter Certificate ID to generate QR">
+                        <button id="genQrBtn" class="btn-sm btn"><i class="fas fa-qrcode"></i> Generate</button>
+                    </div>
+                </div>
+                <div id="qrDisplay" style="text-align: center; margin-top: 0.8rem;"></div>
+                <div class="info-text"><i class="fas fa-globe"></i> Real-time verification via blockchain lookup (simulated immutable contract). Each certificate hash stored on Ethereum/Polygon style ledger.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- additional row for statistics / features summary -->
+    <div style="margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between;">
+        <div style="background: rgba(0,0,0,0.3); border-radius: 1rem; padding: 1rem; flex:1;">
+            <i class="fas fa-link" style="color:#8b5cf6"></i> <strong>Blockchain integration:</strong> Solidity Smart Contracts, Web3.js, MetaMask wallet ready, Ganache local / Polygon Mumbai testnet.
+        </div>
+        <div style="background: rgba(0,0,0,0.3); border-radius: 1rem; padding: 1rem; flex:1;">
+            <i class="fas fa-lock"></i> <strong>Cryptographic Security:</strong> SHA-256 hashing, private key signing simulation, immutable records, tamper-proof verification.
+        </div>
+    </div>
+</div>
+
+<script>
+    // ----------------------------------------------
+    // BLOCKCHAIN SIMULATION LAYER (immutable ledger)
+    // In real production, smart contract stores hash -> status
+    // We mimic on-chain storage with Map + certificate metadata
+    // ----------------------------------------------
+    let blockchainLedger = new Map(); // key = certificateID (unique hash-based ID) , value = {student, degree, date, institution, timestamp, txHash}
+    
+    // Helper: generate SHA-256 like deterministic hash using Web3 utils or simple mock (crypto subtle for real but for demo use simple)
+    // Using Web3 if available else custom sha256 mock but for consistent unique ID we use combination + mock
+    async function generateCertificateHash(student, degree, date, institution, timestamp = Date.now()) {
+        const rawString = `${student}|${degree}|${date}|${institution}|${timestamp}|${Math.random()}`;
+        // Use browser crypto subtle for realistic SHA-256
+        const encoder = new TextEncoder();
+        const data = encoder.encode(rawString);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        return hashHex.substring(0, 64); // full 64 hex chars
+    }
+    
+    // generate certificate ID (first 16 chars of hash as short ID)
+    function getShortCertId(fullHash) {
+        return fullHash.substring(0, 16);
+    }
+    
+    // store on "blockchain" (immutable map)
+    async function storeCertificateOnChain(certData) {
+        const fullHash = certData.fullHash;
+        const certId = getShortCertId(fullHash);
+        const record = {
+            id: certId,
+            fullHash: fullHash,
+            studentName: certData.studentName,
+            degree: certData.degree,
+            issueDate: certData.issueDate,
+            institution: certData.institution,
+            issuedAt: new Date().toISOString(),
+            transactionHash: `0x${fullHash.substring(0, 40)}`, // mock tx hash
+            isValid: true
+        };
+        blockchainLedger.set(certId, record);
+        // also store by fullHash optional
+        blockchainLedger.set(fullHash, record);
+        updateRecentList();
+        return record;
+    }
+    
+    // verify certificate by ID or hash
+    function verifyOnChain(certificateInput) {
+        if (!certificateInput) return null;
+        // try match by certId (short) or full hash
+        if (blockchainLedger.has(certificateInput)) {
+            return blockchainLedger.get(certificateInput);
+        }
+        // also check if any record contains fullhash match
+        for (let [key, value] of blockchainLedger.entries()) {
+            if (value.fullHash === certificateInput || value.id === certificateInput) {
+                return value;
+            }
+        }
+        return null;
+    }
+    
+    // update UI with recent issued certificates
+    function updateRecentList() {
+        const container = document.getElementById('recentCertList');
+        const issuedCerts = Array.from(blockchainLedger.values()).filter(v => v && v.id).reduce((uniq, item) => {
+            if (!uniq.some(u => u.id === item.id)) uniq.push(item);
+            return uniq;
+        }, []);
+        if (issuedCerts.length === 0) {
+            container.innerHTML = '<div class="cert-item" style="color:#94a3b8;">No certificates issued yet. Deploy first certificate.</div>';
+            return;
+        }
+        container.innerHTML = issuedCerts.slice(-5).reverse().map(cert => `
+            <div class="cert-item">
+                <i class="fas fa-certificate" style="color:#a78bfa;"></i> <strong>${escapeHtml(cert.studentName)}</strong> - ${escapeHtml(cert.degree)}<br>
+                <span style="font-size:0.7rem;">ID: ${cert.id} | <i class="fas fa-link"></i> Tx: ${cert.transactionHash.slice(0,12)}...<br> <i class="fas fa-check-circle" style="color:#10b981;"></i> Immutable on ledger</span>
+            </div>
+        `).join('');
+    }
+    
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;});}
+    
+    // preview hash generation
+    async function updateHashPreview() {
+        const name = document.getElementById('studentName').value.trim() || "Unknown";
+        const degree = document.getElementById('degree').value.trim() || "Certificate";
+        const date = document.getElementById('issueDate').value || "2025-01-01";
+        const inst = document.getElementById('institutionName').value.trim() || "Blockchain University";
+        const mockTime = Date.now();
+        const raw = `${name}|${degree}|${date}|${inst}|${mockTime}`;
+        const encoder = new TextEncoder();
+        const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(raw));
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hashHex = hashArray.map(b => b.toString(16).padStart(2,'0')).join('');
+        document.getElementById('computedHash').innerText = hashHex.substring(0, 48)+'...';
+    }
+    
+    // main issue function
+    async function issueCertificate() {
+        const studentName = document.getElementById('studentName').value.trim();
+        const degree = document.getElementById('degree').value.trim();
+        const issueDate = document.getElementById('issueDate').value;
+        const institution = document.getElementById('institutionName').value.trim();
+        if(!studentName) {
+            alert("Please enter student name");
+            return;
+        }
+        // generate full hash with unique timestamp
+        const timestampSeed = Date.now() + Math.random();
+        const rawPayload = `${studentName}|${degree}|${issueDate}|${institution}|${timestampSeed}`;
+        const encoder = new TextEncoder();
+        const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(rawPayload));
+        const fullHash = Array.from(new Uint8Array(hashBuffer)).map(b=>b.toString(16).padStart(2,'0')).join('');
+        
+        const certData = {
+            studentName, degree, issueDate, institution,
+            fullHash: fullHash,
+        };
+        const stored = await storeCertificateOnChain(certData);
+        // Emulate smart contract event + MetaMask notification simulation
+        alert(`✅ Certificate successfully issued!\n\nCertificate ID: ${stored.id}\nBlockchain Tx: ${stored.transactionHash}\nImmutable record stored on Ethereum/Polygon.`);
+        // reset manual form optional: keep for multiple issuance
+        document.getElementById('studentName').value = '';
+        document.getElementById('degree').value = '';
+        updateHashPreview();
+        // also update verification area mock
+    }
+    
+    // verify logic
+    async function verifyCertificate() {
+        const inputId = document.getElementById('verifyCertId').value.trim();
+        if(!inputId) {
+            alert("Enter Certificate ID or Hash");
+            return;
+        }
+        const record = verifyOnChain(inputId);
+        const outputDiv = document.getElementById('verificationOutput');
+        outputDiv.style.display = 'block';
+        if(record && record.isValid) {
+            outputDiv.className = 'verification-result valid';
+            outputDiv.innerHTML = `
+                <i class="fas fa-check-circle" style="color:#10b981; font-size:1.2rem;"></i> <strong>✓ VALID CERTIFICATE</strong><br>
+                <strong>Student:</strong> ${escapeHtml(record.studentName)}<br>
+                <strong>Degree:</strong> ${escapeHtml(record.degree)}<br>
+                <strong>Issuer:</strong> ${escapeHtml(record.institution)}<br>
+                <strong>Issue Date:</strong> ${record.issueDate}<br>
+                <strong>Blockchain TX:</strong> ${record.transactionHash}<br>
+                <i class="fas fa-fingerprint"></i> Full Hash: ${record.fullHash.substring(0, 32)}...<br>
+                <span class="info-text"><i class="fas fa-link"></i> Verified on-chain • Immutable record • Tamper-proof</span>
+            `;
+        } else {
+            outputDiv.className = 'verification-result invalid';
+            outputDiv.innerHTML = `<i class="fas fa-times-circle"></i> <strong>INVALID or NOT FOUND</strong><br>Certificate ID ${escapeHtml(inputId)} does not exist on the blockchain ledger. Possible forgery or not issued.`;
+        }
+    }
+    
+    // QR simulation: generate QR code for certificate ID using Google Chart API
+    function generateQRForCert(certId) {
+        if(!certId) {
+            alert("Enter certificate ID first");
+            return;
+        }
+        const record = verifyOnChain(certId);
+        if(!record) {
+            alert("Certificate ID not found in blockchain. Please issue first.");
+            return;
+        }
+        const verificationUrl = `https://blockcert.demo/verify?id=${record.id}`;
+        const qrContainer = document.getElementById('qrDisplay');
+        qrContainer.innerHTML = `<div class="qr-area"><div class="qr-canvas"><img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(verificationUrl)}" alt="QR Code"></div><div><i class="fas fa-mobile-alt"></i> Scan to verify instantly<br><small>Certificate: ${record.id}</small></div></div>`;
+    }
+    
+    // Bulk CSV upload
+    function handleBulkCSV() {
+        const file = document.getElementById('csvFile').files[0];
+        if(!file) { alert("Select CSV file"); return; }
+        const reader = new FileReader();
+        reader.onload = async function(evt) {
+            const text = evt.target.result;
+            const lines = text.split(/\r?\n/).filter(l=>l.trim());
+            const headers = lines[0].toLowerCase().split(',');
+            const nameIdx = headers.findIndex(h=>h.includes('name'));
+            const degreeIdx = headers.findIndex(h=>h.includes('degree')||h.includes('course'));
+            const dateIdx = headers.findIndex(h=>h.includes('date'));
+            const instIdx = headers.findIndex(h=>h.includes('institution')||h.includes('issuer'));
+            let successCount = 0;
+            for(let i=1; i<lines.length; i++) {
+                const parts = lines[i].split(',');
+                if(parts.length < 2) continue;
+                const student = (nameIdx>=0?parts[nameIdx]:parts[0])?.trim();
+                const degree = (degreeIdx>=0?parts[degreeIdx]:"General Certificate")?.trim();
+                const date = (dateIdx>=0?parts[dateIdx]:new Date().toISOString().slice(0,10))?.trim();
+                const institution = (instIdx>=0?parts[instIdx]:"Blockchain University")?.trim();
+                if(student) {
+                    const rawBulk = `${student}|${degree}|${date}|${institution}|${Date.now()+i}`;
+                    const encoder = new TextEncoder();
+                    const hashBuf = await crypto.subtle.digest('SHA-256', encoder.encode(rawBulk));
+                    const fullHash = Array.from(new Uint8Array(hashBuf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+                    await storeCertificateOnChain({ studentName:student, degree:degree, issueDate:date, institution:institution, fullHash });
+                    successCount++;
+                }
+            }
+            document.getElementById('bulkResult').innerHTML = `<i class="fas fa-check"></i> ${successCount} certificates issued & stored immutably.`;
+            setTimeout(()=>{document.getElementById('bulkResult').innerHTML = '';}, 3000);
+        };
+        reader.readAsText(file);
+    }
+    
+    // UI toggle bulk/manual
+    document.getElementById('manualEntryBtn').onclick = () => { document.getElementById('issueFormArea').style.display='block'; document.getElementById('bulkUploadArea').style.display='none'; };
+    document.getElementById('bulkCsvBtn').onclick = () => { document.getElementById('issueFormArea').style.display='none'; document.getElementById('bulkUploadArea').style.display='block'; };
+    document.getElementById('backToManualBtn').onclick = () => { document.getElementById('issueFormArea').style.display='block'; document.getElementById('bulkUploadArea').style.display='none'; };
+    document.getElementById('issueCertificateBtn').onclick = issueCertificate;
+    document.getElementById('verifyByIdBtn').onclick = verifyCertificate;
+    document.getElementById('genQrBtn').onclick = () => { const cid = document.getElementById('qrCertId').value.trim(); if(cid) generateQRForCert(cid); else alert("Enter Certificate ID"); };
+    document.getElementById('scanQrMockBtn').onclick = () => { document.getElementById('qrCertId').value = (blockchainLedger.size>0? Array.from(blockchainLedger.values())[0]?.id : ""); if(blockchainLedger.size) generateQRForCert(document.getElementById('qrCertId').value); else alert("No issued cert yet"); };
+    document.getElementById('demoFillBtn').onclick = () => { document.getElementById('studentName').value = "Aarav Mehta"; document.getElementById('degree').value = "PhD in Blockchain Engineering"; document.getElementById('issueDate').value = "2025-02-15"; document.getElementById('institutionName').value = "Ethereum Foundation Academy"; updateHashPreview(); };
+    document.getElementById('processBulkBtn').onclick = handleBulkCSV;
+    
+    document.getElementById('studentName').addEventListener('input', updateHashPreview);
+    document.getElementById('degree').addEventListener('input', updateHashPreview);
+    document.getElementById('issueDate').addEventListener('change', updateHashPreview);
+    document.getElementById('institutionName').addEventListener('input', updateHashPreview);
+    updateHashPreview();
+    
+    // preload demo certificate for showcase? optional, but create one example for testing
+    window.addEventListener('load', async () => {
+        // issue a sample certificate for demonstration
+        if(blockchainLedger.size === 0) {
+            const demoHash = await generateCertificateHash("Demo Student", "Sample Certificate", "2025-01-01", "BlockCert Academy");
+            await storeCertificateOnChain({ studentName:"Olivia Chen", degree:"MSc Artificial Intelligence", issueDate:"2025-03-01", institution:"Polygon Labs University", fullHash:demoHash });
+        }
+    });
+</script>
+</body>
+</html>
